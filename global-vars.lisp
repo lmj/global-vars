@@ -125,7 +125,39 @@ time, not compile time.")
        (remprop ',name +value-key+)
        ',name)))
 
-#-(or sbcl ccl lispworks)
+#+miser
+(progn
+  (defmacro define-global-var* (&whole whole
+                                name value &optional documentation)
+    (declare (ignore name value documentation))
+    `(miser-ext:defglobal ,@(rest whole)))
+
+  (defmacro define-global-var (&whole whole
+                               name value &optional documentation)
+    (declare (ignore name value documentation))
+    `(eval-when (:compile-toplevel :load-toplevel :execute)
+       (miser-ext:defglobal ,@(rest whole))))
+
+  (defmacro define-global-parameter (name value &optional documentation)
+    `(progn
+       (store-in-symbol-plist ,name ,value ,+value-key+)
+       (eval-when (:compile-toplevel :load-toplevel :execute)
+         (miser-ext:defglobal ,name (get ',name +value-key+)
+           ,@(when documentation (list documentation)))
+         (setf (symbol-value ',name) (get ',name +value-key+)))
+       (remprop ',name +value-key+)
+       ',name))
+
+  (defmacro define-global-parameter* (name value &optional documentation)
+    `(progn
+       (setf (get ',name +value-key+) ,value)
+       (miser-ext:defglobal ,name (get ',name +value-key+)
+         ,@(when documentation (list documentation)))
+       (setf (symbol-value ',name) (get ',name +value-key+))
+       (remprop ',name +value-key+)
+       ',name)))
+
+#-(or sbcl ccl lispworks miser)
 (progn
   (defmacro define-global-parameter* (name value &optional documentation)
     `(progn
